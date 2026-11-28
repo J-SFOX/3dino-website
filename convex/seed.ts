@@ -7,6 +7,8 @@
  * and complete them in /admin > Produits before launch.
  */
 import { internalMutation } from "./_generated/server";
+import { STARTER_POSTS } from "./seedBlog";
+import { savePost } from "./blog";
 import type { MutationCtx } from "./_generated/server";
 
 type Level = "beginner" | "intermediate" | "pro";
@@ -291,7 +293,14 @@ export const all = internalMutation({
   handler: async (ctx) => {
     const products = await seedProducts(ctx);
     const blogCategories = await seedBlogCategories(ctx);
-    return { products, blogCategories };
+    let blogPosts = 0;
+    for (const post of STARTER_POSTS) {
+      const exists = await ctx.db.query("blogPosts").withIndex("by_locale_slug", (q) => q.eq("locale", post.locale).eq("slug", post.slug)).unique();
+      if (exists) continue;
+      await savePost(ctx, { ...post, status: "published", publishAt: Date.now(), source: "manual", author: "Équipe 3dino" });
+      blogPosts++;
+    }
+    return { products, blogCategories, blogPosts };
   },
 });
 
@@ -332,3 +341,6 @@ export const migrateLegacy = internalMutation({
     return { products, orders };
   },
 });
+
+/** Blog categories only (used by tests and for a fresh deployment without demo content). */
+export const blogCategories = internalMutation({ args: {}, handler: (ctx) => seedBlogCategories(ctx) });

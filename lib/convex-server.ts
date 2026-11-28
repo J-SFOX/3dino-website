@@ -59,3 +59,29 @@ export async function getWhatsappNumber() {
   const s = await getSettings();
   return (s.whatsappNumber || process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "").replace(/\D/g, "");
 }
+
+// ---------- Blog ----------
+
+/** "now" rounded to 5 minutes so blog queries are cacheable; scheduled posts appear within ~5 min. */
+const blogNow = () => Math.floor(Date.now() / 300_000) * 300_000;
+
+const _blogList = cached(
+  "blog-list",
+  (locale: Locale, now: number, categorySlug?: string, tagSlug?: string) => client().query(api.blog.listPublished, { locale, now, categorySlug, tagSlug }),
+  [],
+);
+export const getBlogPosts = (locale: Locale, opts: { categorySlug?: string; tagSlug?: string } = {}) => _blogList(locale, blogNow(), opts.categorySlug, opts.tagSlug);
+
+const _blogPost = cached("blog-post", (locale: Locale, slug: string, now: number) => client().query(api.blog.getBySlug, { locale, slug, now }), null);
+export const getBlogPost = (locale: Locale, slug: string) => _blogPost(locale, slug, blogNow());
+export type BlogPost = NonNullable<Awaited<ReturnType<typeof getBlogPost>>>;
+export type BlogCard = Awaited<ReturnType<typeof getBlogPosts>>[number];
+
+const _blogCats = cached("blog-categories", (locale: Locale, now: number) => client().query(api.blog.listCategories, { locale, now }), []);
+export const getBlogCategories = (locale: Locale) => _blogCats(locale, blogNow());
+
+export const getBlogCategory = cached("blog-category", (slug: string, locale: Locale) => client().query(api.blog.getCategory, { slug, locale }), null);
+export const getBlogTag = cached("blog-tag", (slug: string, locale: Locale) => client().query(api.blog.getTag, { slug, locale }), null);
+
+const _blogSitemap = cached("blog-sitemap", (now: number) => client().query(api.blog.sitemapEntries, { now }), { posts: [], categories: [] });
+export const getBlogSitemap = () => _blogSitemap(blogNow());
