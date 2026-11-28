@@ -12,6 +12,7 @@ import { hreflangOf, localeDir, routing } from "@/i18n/routing";
 import { getContent } from "@/lib/content";
 import { getProducts, getSettings, getWhatsappNumber } from "@/lib/convex-server";
 import { siteUrl } from "@/lib/seo";
+import { isIndexable } from "@/lib/indexing";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { organizationLd } from "@/lib/jsonld";
 import "../globals.css";
@@ -29,6 +30,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   applicationName: "3dino",
   formatDetection: { telephone: false },
+  // Belt and braces with robots.txt: temporary/preview URLs carry noindex on every page.
+  ...(isIndexable() ? {} : { robots: { index: false, follow: false } }),
 };
 
 export function generateStaticParams() {

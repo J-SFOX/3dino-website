@@ -26,10 +26,16 @@ Repeat `createUser` for each partner (same command with an existing username = p
 4. Production backend: `npx convex deploy`, then run `seed:all` and `createUser` with `--prod`.
 
 ## Deploy (Vercel)
-1. Import the repo in Vercel (framework: Next.js).
-2. Environment variables: `NEXT_PUBLIC_SITE_URL=https://3dino.ma`, `NEXT_PUBLIC_WHATSAPP_NUMBER`, `NEXT_PUBLIC_GA4_ID`, `NEXT_PUBLIC_CLARITY_ID`, `NEXT_PUBLIC_META_PIXEL_ID`, `CONVEX_DEPLOY_KEY` (from the Convex dashboard → Settings → Deploy key).
-3. Build command: `npx convex deploy --cmd 'npm run build'`.
-4. Add the domain 3dino.ma, then submit `https://3dino.ma/sitemap.xml` in Google Search Console.
+1. Code on GitHub (private repo `J-SFOX/3dino-website`, branch `main`).
+2. vercel.com → Add New → Project → import the repo (framework: Next.js, Node 22).
+3. **Build command:** `npx convex deploy --cmd 'npm run build'` (publishes Convex functions to production, then builds with the production Convex URL).
+4. **Environment variables** (Production):
+   - `CONVEX_DEPLOY_KEY`: Convex dashboard → 3dino → Production → Settings → Generate Production Deploy Key
+   - `NEXT_PUBLIC_SITE_URL`: `https://<project>.vercel.app` until the domain is bought, then `https://3dino.ma`
+   - `NEXT_PUBLIC_WHATSAPP_NUMBER`: fallback number (the admin setting wins)
+   - optional: `NEXT_PUBLIC_GA4_ID`, `NEXT_PUBLIC_CLARITY_ID`, `NEXT_PUBLIC_META_PIXEL_ID`
+5. Deploy. While `NEXT_PUBLIC_SITE_URL` is a `vercel.app` address the site is **noindex** on purpose (`lib/indexing.ts`).
+6. Domain day: add 3dino.ma in Vercel → Domains, set `NEXT_PUBLIC_SITE_URL=https://3dino.ma`, redeploy, submit `https://3dino.ma/sitemap.xml` in Google Search Console.
 
 ## Admin (/admin)
 | Tab | What you do there |
