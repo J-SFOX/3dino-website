@@ -4,11 +4,12 @@
  */
 import type { Metadata } from "next";
 import { hreflangOf, routing, type AppPathname, type Locale } from "@/i18n/routing";
+import { resolveSiteUrl } from "./indexing";
 
 export const SITE_NAME = "3dino";
 
 export function siteUrl() {
-  return (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+  return resolveSiteUrl();
 }
 
 export function absoluteUrl(path: string) {
