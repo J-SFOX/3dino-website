@@ -1,8 +1,10 @@
+/** COD orders: public creation from the site, and admin follow-up (status, notes, CSV export). */
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
-import { availabilityOf, normalizeMoroccanPhone, requireAdmin } from "./lib";
-import { orderSource, orderStatus } from "./schema";
+import type { Doc } from "./_generated/dataModel";
+import { availabilityOf, clean, normalizeEmail, normalizeMoroccanPhone, requireAdmin } from "./lib";
+import { attributionValidator, locale, orderSource, orderStatus } from "./schema";
 
 async function nextOrderNumber(ctx: MutationCtx) {
   const counter = await ctx.db
@@ -22,23 +24,28 @@ export const create = mutation({
     productId: v.id("products"),
     fullName: v.string(),
     phone: v.string(),
+    email: v.optional(v.string()),
     city: v.string(),
     address: v.string(),
     preferredDay: v.optional(v.string()),
     note: v.optional(v.string()),
     source: orderSource,
     quizSummary: v.optional(v.string()),
-    website: v.optional(v.string()), // honeypot: real users leave it empty
+    locale,
+    attribution: v.optional(attributionValidator),
+    website: v.optional(v.string()), // honeypot: humans never see or fill it
   },
   handler: async (ctx, args) => {
-    const fullName = args.fullName.trim();
-    const city = args.city.trim();
-    const address = args.address.trim();
-    if (fullName.length < 3) throw new ConvexError("Merci d'indiquer votre nom complet.");
-    if (city.length < 2) throw new ConvexError("Merci d'indiquer votre ville.");
-    if (address.length < 4) throw new ConvexError("Merci d'indiquer votre adresse ou quartier.");
+    const fullName = clean(args.fullName, 120);
+    const city = clean(args.city, 80);
+    const address = clean(args.address, 300);
+    if (!fullName || fullName.length < 3) throw new ConvexError("Merci d'indiquer votre nom complet.");
+    if (!city || city.length < 2) throw new ConvexError("Merci d'indiquer votre ville.");
+    if (!address || address.length < 4) throw new ConvexError("Merci d'indiquer votre adresse ou quartier.");
     const phone = normalizeMoroccanPhone(args.phone);
     if (!phone) throw new ConvexError("Numéro invalide. Exemple : 06 12 34 56 78");
+    const email = args.email?.trim() ? normalizeEmail(args.email) : null;
+    if (args.email?.trim() && !email) throw new ConvexError("Adresse e-mail invalide.");
 
     const product = await ctx.db.get(args.productId);
     if (!product || !product.visible) throw new ConvexError("Ce produit n'est plus disponible.");
@@ -58,10 +65,7 @@ export const create = mutation({
       .order("desc")
       .take(10);
     const duplicate = recent.find(
-      (o) =>
-        o.productId === product._id &&
-        o._creationTime > since &&
-        (o.status === "new" || o.status === "confirmed"),
+      (o) => o.productId === product._id && o._creationTime > since && (o.status === "new" || o.status === "confirmed"),
     );
     if (duplicate) return { orderNumber: duplicate.orderNumber, fulfillment: duplicate.fulfillment };
 
@@ -71,17 +75,21 @@ export const create = mutation({
       orderNumber,
       productId: product._id,
       productName: `${product.brand} ${product.name} ${product.version}`.trim(),
+      productSlug: product.slug,
       priceMad: product.priceMad,
       fulfillment,
       depositRequired: fulfillment === "preorder",
       fullName,
       phone,
+      email: email ?? undefined,
       city,
       address,
-      preferredDay: args.preferredDay?.trim() || undefined,
-      note: args.note?.trim() || undefined,
+      preferredDay: clean(args.preferredDay, 80),
+      note: clean(args.note, 1000),
       source: args.source,
-      quizSummary: args.quizSummary,
+      quizSummary: clean(args.quizSummary, 500),
+      locale: args.locale,
+      attribution: args.attribution,
       status: "new",
       statusUpdatedAt: Date.now(),
     });
@@ -101,6 +109,7 @@ export const getPublicSummary = query({
     return {
       orderNumber: o.orderNumber,
       productName: o.productName,
+      productSlug: o.productSlug,
       priceMad: o.priceMad,
       fulfillment: o.fulfillment,
       depositRequired: o.depositRequired,
@@ -111,9 +120,9 @@ export const getPublicSummary = query({
 // ---------- Admin ----------
 
 export const adminList = query({
-  args: { password: v.string(), status: v.optional(orderStatus) },
-  handler: async (ctx, { password, status }) => {
-    requireAdmin(password);
+  args: { token: v.string(), status: v.optional(orderStatus) },
+  handler: async (ctx, { token, status }) => {
+    await requireAdmin(ctx, token);
     if (status) {
       return ctx.db
         .query("orders")
@@ -125,41 +134,19 @@ export const adminList = query({
   },
 });
 
-export const adminStats = query({
-  args: { password: v.string() },
-  handler: async (ctx, { password }) => {
-    requireAdmin(password);
-    const orders = await ctx.db.query("orders").collect();
-    const counts: Record<string, number> = {};
-    let deliveredRevenue = 0;
-    for (const o of orders) {
-      counts[o.status] = (counts[o.status] ?? 0) + 1;
-      if (o.status === "delivered") deliveredRevenue += o.priceMad;
-    }
-    const delivered = counts.delivered ?? 0;
-    const closed = delivered + (counts.refused ?? 0);
-    return {
-      total: orders.length,
-      counts,
-      deliveredRevenue,
-      deliveryRate: closed ? delivered / closed : null,
-    };
-  },
-});
-
 export const adminUpdate = mutation({
   args: {
-    password: v.string(),
+    token: v.string(),
     id: v.id("orders"),
     status: v.optional(orderStatus),
     adminNote: v.optional(v.string()),
     refusalReason: v.optional(v.string()),
   },
-  handler: async (ctx, { password, id, status, adminNote, refusalReason }) => {
-    requireAdmin(password);
+  handler: async (ctx, { token, id, status, adminNote, refusalReason }) => {
+    await requireAdmin(ctx, token);
     const order = await ctx.db.get(id);
     if (!order) throw new ConvexError("Commande introuvable.");
-    const patch: Record<string, unknown> = {};
+    const patch: Partial<Doc<"orders">> = {};
     if (adminNote !== undefined) patch.adminNote = adminNote;
     if (refusalReason !== undefined) patch.refusalReason = refusalReason;
     if (status && status !== order.status) {
@@ -178,5 +165,34 @@ export const adminUpdate = mutation({
       }
     }
     await ctx.db.patch(id, patch);
+  },
+});
+
+const CSV_COLUMNS = [
+  "orderNumber", "createdAt", "status", "productName", "priceMad", "fulfillment", "fullName", "phone", "email", "city",
+  "address", "source", "locale", "utmSource", "utmMedium", "utmCampaign", "utmContent", "utmTerm", "gclid", "fbclid",
+  "landingPage", "referrer", "refusalReason", "adminNote",
+] as const;
+
+function csvCell(value: unknown) {
+  const s = value === undefined || value === null ? "" : String(value);
+  return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** Orders as CSV (UTF-8), ready to merge with a Google Sheet / ad exports later. */
+export const adminExportCsv = query({
+  args: { token: v.string() },
+  handler: async (ctx, { token }) => {
+    await requireAdmin(ctx, token);
+    const orders = await ctx.db.query("orders").order("desc").take(5000);
+    const rows = orders.map((o) => {
+      const flat: Record<string, unknown> = {
+        ...o,
+        ...o.attribution,
+        createdAt: new Date(o._creationTime).toISOString(),
+      };
+      return CSV_COLUMNS.map((c) => csvCell(flat[c])).join(",");
+    });
+    return [CSV_COLUMNS.join(","), ...rows].join("\n") + "\n";
   },
 });
