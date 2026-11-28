@@ -24,3 +24,10 @@ dist-ssr
 *.sw?
 
 .env.local
+
+.superpowers/
+_legacy-vite/
+.next/
+next-env.d.ts
+test-results/
+playwright-report/
