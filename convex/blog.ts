@@ -167,7 +167,11 @@ const postInput = {
 const postInputValidator = v.object(postInput);
 type PostInput = Infer<typeof postInputValidator>;
 
-export async function savePost(ctx: MutationCtx, input: PostInput, id?: Id<"blogPosts">) {
+/**
+ * mode "upsert" (automation, seed): same sourceRef or same (locale, slug) updates the existing post.
+ * mode "admin": with an id → edit that post; without an id → create, and refuse a slug already in use.
+ */
+export async function savePost(ctx: MutationCtx, input: PostInput, id?: Id<"blogPosts">, mode: "upsert" | "admin" = "upsert") {
   const slug = input.slug.trim().toLowerCase();
   if (!SLUG_RE.test(slug)) throw new ConvexError(`Slug invalide « ${input.slug} » : a-z, 0-9 et tirets uniquement.`);
   if (!input.title.trim()) throw new ConvexError("Le titre est obligatoire.");
@@ -190,9 +194,9 @@ export async function savePost(ctx: MutationCtx, input: PostInput, id?: Id<"blog
   // Find the post to update: explicit id → same sourceRef → same (locale, slug).
   let existing = id ? await ctx.db.get(id) : null;
   if (!existing && input.sourceRef) existing = await ctx.db.query("blogPosts").withIndex("by_sourceRef", (q) => q.eq("sourceRef", input.sourceRef)).first();
-  if (!existing) existing = await ctx.db.query("blogPosts").withIndex("by_locale_slug", (q) => q.eq("locale", input.locale).eq("slug", slug)).unique();
+  if (!existing && mode === "upsert") existing = await ctx.db.query("blogPosts").withIndex("by_locale_slug", (q) => q.eq("locale", input.locale).eq("slug", slug)).unique();
   const clash = await ctx.db.query("blogPosts").withIndex("by_locale_slug", (q) => q.eq("locale", input.locale).eq("slug", slug)).unique();
-  if (clash && existing && clash._id !== existing._id) throw new ConvexError("Un autre article utilise déjà ce slug dans cette langue.");
+  if (clash && clash._id !== existing?._id) throw new ConvexError("Un autre article utilise déjà ce slug dans cette langue.");
 
   const doc = {
     locale: input.locale,
@@ -255,7 +259,7 @@ export const adminSave = mutation({
   args: { token: v.string(), id: v.optional(v.id("blogPosts")), post: v.object(postInput) },
   handler: async (ctx, { token, id, post }) => {
     await requireAdmin(ctx, token);
-    return savePost(ctx, post, id);
+    return savePost(ctx, post, id, "admin");
   },
 });
 

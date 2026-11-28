@@ -45,7 +45,8 @@ export const getReviews = cached(
   [],
 );
 
-export const getReviewSummary = cached("review-summary", () => client().query(api.reviews.summary, {}), { count: 0, average: 0 });
+/** Site-wide rating, or one product's own rating (Product schema must only use that product's reviews). */
+export const getReviewSummary = cached("review-summary", (productId?: Id<"products">) => client().query(api.reviews.summary, { productId }), { count: 0, average: 0 });
 
 export const getSettings = cached("settings", () => client().query(api.settings.get, {}), {
   whatsappNumber: "",

@@ -96,3 +96,14 @@ test("listPublished filters by category and tag", async () => {
   expect((await t.query(api.blog.listPublished, { locale: "fr", now: NOW, categorySlug: "tutoriels" })).map((p) => p.slug)).toEqual(["tuto"]);
   expect((await t.query(api.blog.listPublished, { locale: "fr", now: NOW, tagSlug: "debutant" })).map((p) => p.slug)).toEqual(["choisir-imprimante-3d"]);
 });
+
+test("admin creating a NEW post with an existing slug is refused and the live post is untouched", async () => {
+  const t = await setup();
+  await t.mutation(internal.adminAuth.createUser, { username: "owner", displayName: "Owner", password: "correct horse battery" });
+  const res = await t.mutation(api.adminAuth.signIn, { username: "owner", password: "correct horse battery" });
+  if (!res.ok) throw new Error(res.error);
+  await t.mutation(internal.blog.upsertPost, post({ title: "Original" }));
+  await expect(t.mutation(api.blog.adminSave, { token: res.token, post: { ...post({ title: "Copie" }), source: "manual" } })).rejects.toThrow(/déjà ce slug/);
+  const all = await t.run((ctx) => ctx.db.query("blogPosts").collect());
+  expect(all.map((p) => p.title)).toEqual(["Original"]);
+});

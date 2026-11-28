@@ -21,6 +21,7 @@ import { Breadcrumbs, FaqSection, Guarantees, PageHero, ReviewsSection, Steps } 
 import { LeadForm } from "@/components/order/LeadForm";
 import { OrderForm } from "@/components/order/OrderForm";
 import { routing, type Locale } from "@/i18n/routing";
+import { redirect } from "@/i18n/navigation";
 import { BRANDS, type BrandSlug } from "@/lib/business";
 import { fill, getContent } from "@/lib/content";
 import { getProduct, getProducts, getReviews, getReviewSummary, type PublicProduct } from "@/lib/convex-server";
@@ -97,8 +98,12 @@ async function ProductPage({ params }: { params: Params["params"] }) {
   const { locale, c, d, whatsapp, settings } = await setupPage(params);
   const { slug } = await params;
   const p = await getProduct(slug, locale);
-  if (!p) notFound();
-  const [all, productReviews, rating] = await Promise.all([getProducts(locale), getReviews({ productId: p._id, limit: 6 }), getReviewSummary()]);
+  if (!p) {
+    // Exists in French but not translated yet: send English visitors to the English catalog instead of a 404.
+    if (locale !== "fr" && (await getProduct(slug, "fr"))) redirect({ href: "/imprimantes-3d", locale });
+    notFound();
+  }
+  const [all, productReviews, rating] = await Promise.all([getProducts(locale), getReviews({ productId: p._id, limit: 6 }), getReviewSummary(p._id)]);
   const reviews = productReviews.length ? productReviews : await getReviews({ limit: 3 });
   const similar = pickSimilar(p, all);
   const v = { inStock: d.deliveryInStock, preorder: d.deliveryPreorder, city: settings.city };

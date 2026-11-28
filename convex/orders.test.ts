@@ -83,3 +83,11 @@ test("adminExportCsv includes header, order row and attribution columns", async 
   expect(row).toContain("+212612345678");
   expect(row).toContain("launch");
 });
+
+test("CSV export neutralises spreadsheet formulas in customer input", async () => {
+  const { t, productId, token } = await setup();
+  await t.mutation(api.orders.create, { ...customer, fullName: "=HYPERLINK(\"http://evil\")", productId, phone: "0612345678" });
+  const csv = await t.query(api.orders.adminExportCsv, { token });
+  expect(csv).not.toMatch(/,=HYPERLINK|,"=HYPERLINK/);
+  expect(csv).toContain("'=HYPERLINK");
+});

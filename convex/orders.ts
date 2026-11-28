@@ -175,7 +175,9 @@ const CSV_COLUMNS = [
 ] as const;
 
 function csvCell(value: unknown) {
-  const s = value === undefined || value === null ? "" : String(value);
+  let s = value === undefined || value === null ? "" : String(value);
+  // Spreadsheet formula injection: a leading = + - @ would run as a formula in Excel/Sheets.
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 

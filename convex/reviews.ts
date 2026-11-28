@@ -27,9 +27,11 @@ export const listPublished = query({
 
 /** Count + average rating of published reviews (used for the trust bar and Product schema). */
 export const summary = query({
-  args: {},
-  handler: async (ctx) => {
-    const rows = await ctx.db.query("reviews").withIndex("by_published", (q) => q.eq("published", true)).collect();
+  args: { productId: v.optional(v.id("products")) },
+  handler: async (ctx, { productId }) => {
+    const rows = productId
+      ? await ctx.db.query("reviews").withIndex("by_product", (q) => q.eq("productId", productId).eq("published", true)).collect()
+      : await ctx.db.query("reviews").withIndex("by_published", (q) => q.eq("published", true)).collect();
     if (rows.length === 0) return { count: 0, average: 0 };
     const average = rows.reduce((s, r) => s + r.rating, 0) / rows.length;
     return { count: rows.length, average: Math.round(average * 10) / 10 };
