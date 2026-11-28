@@ -3,7 +3,15 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
+import { AttributionCapture } from "@/components/AttributionCapture";
+import { ConvexClientProvider } from "@/components/ConvexClientProvider";
+import { Footer } from "@/components/site/Footer";
+import { Header } from "@/components/site/Header";
+import { WhatsAppFab } from "@/components/site/WhatsAppFab";
 import { hreflangOf, localeDir, routing } from "@/i18n/routing";
+import { getContent } from "@/lib/content";
+import { getProducts, getSettings, getWhatsappNumber } from "@/lib/convex-server";
+import { siteUrl } from "@/lib/seo";
 import "../globals.css";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -13,14 +21,12 @@ const jakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
 });
 
-export const viewport: Viewport = {
-  themeColor: "#131c27",
-  width: "device-width",
-  initialScale: 1,
-};
+export const viewport: Viewport = { themeColor: "#131c27", width: "device-width", initialScale: 1 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(siteUrl()),
+  applicationName: "3dino",
+  formatDetection: { telephone: false },
 };
 
 export function generateStaticParams() {
@@ -31,11 +37,21 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
+  const c = getContent(locale);
+  const [settings, whatsapp, products] = await Promise.all([getSettings(), getWhatsappNumber(), getProducts(locale)]);
 
   return (
     <html lang={hreflangOf[locale]} dir={localeDir(locale)} className={jakarta.variable}>
       <body>
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <NextIntlClientProvider>
+          <ConvexClientProvider>
+            <AttributionCapture />
+            <Header c={c} />
+            <main id="main">{children}</main>
+            <Footer c={c} products={products} settings={settings} />
+            <WhatsAppFab number={whatsapp} message={c.common.whatsappHello} label={c.common.askWhatsapp} />
+          </ConvexClientProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

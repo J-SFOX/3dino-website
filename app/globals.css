@@ -169,3 +169,10 @@
     @apply border-b border-line py-2 pr-4;
   }
 }
+
+/* The floating WhatsApp button moves above the sticky mobile order bar when a page has one. */
+@media (max-width: 1023px) {
+  body:has([data-sticky-cta]) {
+    --sticky-cta-h: 5.5rem;
+  }
+}

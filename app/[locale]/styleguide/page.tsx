@@ -31,7 +31,7 @@ export default async function StyleguidePage({ params }: PageProps<"/[locale]/st
   setRequestLocale(locale);
   const t = await getTranslations("styleguide");
   return (
-    <main>
+    <div>
       <Section title={t("title")} intro="Plus Jakarta Sans · 4px grid · pill buttons ≥ 48px · cards 16px radius.">
         <div className="flex flex-wrap items-center gap-6">
           <Logo />
@@ -88,6 +88,6 @@ export default async function StyleguidePage({ params }: PageProps<"/[locale]/st
           <Accordion items={[{ q: "Je débute, est-ce pour moi ?", a: "Oui : on installe la machine chez vous et on lance la première impression ensemble." }, { q: "Quelle garantie ?", a: "Garantie constructeur contre les défauts de fabrication." }]} />
         </div>
       </Section>
-    </main>
+    </div>
   );
 }
