@@ -13,6 +13,8 @@ import { formatDate } from "@/lib/format";
 import { renderMarkdown } from "@/lib/markdown";
 import { setupPage } from "@/lib/page";
 import { buildMetadata, localizedPath } from "@/lib/seo";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { articleLd } from "@/lib/jsonld";
 
 type P = PageProps<"/[locale]/blog/[slug]">;
 
@@ -43,8 +45,10 @@ export default async function BlogPostPage({ params }: P) {
   if (!post) notFound();
   const updated = post.updatedAt - post.publishAt > 24 * 3600_000;
 
+  const path = localizedPath({ pathname: "/blog/[slug]", params: { slug } }, locale);
   return (
     <>
+      <JsonLd data={articleLd({ title: post.title, excerpt: post.excerpt, publishAt: post.publishAt, updatedAt: post.updatedAt, author: post.author, coverUrl: post.coverUrl, locale, path })} />
       <Breadcrumbs items={[{ label: c.common.home, href: "/" }, { label: c.nav.blog, href: "/blog" }, ...(post.category ? [{ label: post.category.name, href: { pathname: "/blog/categorie/[category]" as const, params: { category: post.category.slug } } }] : []), { label: post.title }]} />
       <article className="pb-16">
         <header className="container-page max-w-3xl pt-8 pb-8 md:pt-12">

@@ -1,8 +1,9 @@
 "use client";
-import { useMutation } from "convex/react";
 import { useLocale } from "next-intl";
 import { useState } from "react";
 import { api } from "@/convex/_generated/api";
+import { convexHttp } from "@/lib/convex-browser";
+import type { FunctionArgs } from "convex/server";
 import type { Id } from "@/convex/_generated/dataModel";
 import { Button } from "@/components/ui/Button";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/Field";
@@ -22,7 +23,7 @@ type Props = {
 
 /** One form for B2B quotes, contact messages and "order by email". Saved as a lead in /admin > Demandes. */
 export function LeadForm({ type, t, products = [], defaultProductId, segment }: Props) {
-  const create = useMutation(api.leads.create);
+  const create = (args: FunctionArgs<typeof api.leads.create>) => convexHttp().mutation(api.leads.create, args);
   const locale = useLocale() as "fr" | "en";
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);

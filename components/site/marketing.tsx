@@ -9,6 +9,11 @@ import { fill, type SiteContent } from "@/lib/content";
 import type { getReviews } from "@/lib/convex-server";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/cn";
+import { getLocale } from "next-intl/server";
+import { JsonLd } from "@/components/seo/JsonLd";
+import type { Locale } from "@/i18n/routing";
+import { breadcrumbLd } from "@/lib/jsonld";
+import { localizedPath, type Href } from "@/lib/seo";
 import { ArrowRightIcon, BuildingIcon, CashIcon, ChatIcon, CheckIcon, GraduationIcon, ShieldIcon, SparkIcon, StarIcon, TargetIcon, TruckIcon, WrenchIcon } from "./Icons";
 import { WhatsAppButton } from "./WhatsAppButton";
 import type { Delivery } from "./ProductBits";
@@ -213,8 +218,18 @@ export function FinalCta({ c, whatsapp, title, text, placement }: { c: SiteConte
 
 export type Crumb = { label: string; href?: Parameters<typeof Link>[0]["href"] };
 
-export function Breadcrumbs({ items }: { items: Crumb[] }) {
+/** Visible breadcrumbs + BreadcrumbList structured data (current page = last item, no link). */
+export async function Breadcrumbs({ items }: { items: Crumb[] }) {
+  const locale = (await getLocale()) as Locale;
+  const ld = breadcrumbLd(
+    items.map((it) => ({
+      name: it.label,
+      url: it.href ? localizedPath(it.href as Href, locale) : "",
+    })).filter((x) => x.url),
+  );
   return (
+    <>
+    <JsonLd data={ld} />
     <nav aria-label="Breadcrumb" className="container-page pt-6 text-sm">
       <ol className="flex flex-wrap items-center gap-1.5 text-muted">
         {items.map((it, i) => (
@@ -225,6 +240,7 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
         ))}
       </ol>
     </nav>
+    </>
   );
 }
 

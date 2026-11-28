@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { AttributionCapture } from "@/components/AttributionCapture";
-import { ConvexClientProvider } from "@/components/ConvexClientProvider";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
 import { WhatsAppFab } from "@/components/site/WhatsAppFab";
@@ -12,6 +11,8 @@ import { hreflangOf, localeDir, routing } from "@/i18n/routing";
 import { getContent } from "@/lib/content";
 import { getProducts, getSettings, getWhatsappNumber } from "@/lib/convex-server";
 import { siteUrl } from "@/lib/seo";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { organizationLd } from "@/lib/jsonld";
 import "../globals.css";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -44,13 +45,12 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
     <html lang={hreflangOf[locale]} dir={localeDir(locale)} className={jakarta.variable}>
       <body>
         <NextIntlClientProvider>
-          <ConvexClientProvider>
+            <JsonLd data={organizationLd({ city: settings.city, email: settings.email, phone: settings.phone, whatsappNumber: whatsapp, sameAs: [settings.instagram, settings.tiktok, settings.facebook].filter((x): x is string => !!x) })} />
             <AttributionCapture />
             <Header c={c} />
             <main id="main">{children}</main>
             <Footer c={c} products={products} settings={settings} />
             <WhatsAppFab number={whatsapp} message={c.common.whatsappHello} label={c.common.askWhatsapp} />
-          </ConvexClientProvider>
         </NextIntlClientProvider>
       </body>
     </html>

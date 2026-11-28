@@ -22,7 +22,9 @@ import { OrderForm } from "@/components/order/OrderForm";
 import { routing, type Locale } from "@/i18n/routing";
 import { BRANDS, type BrandSlug } from "@/lib/business";
 import { fill, getContent } from "@/lib/content";
-import { getProduct, getProducts, getReviews, type PublicProduct } from "@/lib/convex-server";
+import { getProduct, getProducts, getReviews, getReviewSummary, type PublicProduct } from "@/lib/convex-server";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { faqLd, productLd } from "@/lib/jsonld";
 import { renderMarkdown } from "@/lib/markdown";
 import { setupPage } from "@/lib/page";
 import { buildMetadata } from "@/lib/seo";
@@ -95,7 +97,7 @@ async function ProductPage({ params }: { params: Params["params"] }) {
   const { slug } = await params;
   const p = await getProduct(slug, locale);
   if (!p) notFound();
-  const [all, productReviews] = await Promise.all([getProducts(locale), getReviews({ productId: p._id, limit: 6 })]);
+  const [all, productReviews, rating] = await Promise.all([getProducts(locale), getReviews({ productId: p._id, limit: 6 }), getReviewSummary()]);
   const reviews = productReviews.length ? productReviews : await getReviews({ limit: 3 });
   const similar = pickSimilar(p, all);
   const v = { inStock: d.deliveryInStock, preorder: d.deliveryPreorder, city: settings.city };
@@ -104,6 +106,8 @@ async function ProductPage({ params }: { params: Params["params"] }) {
 
   return (
     <>
+      <JsonLd data={productLd(p, locale, rating)} />
+      {p.t.faqs.length > 0 && <JsonLd data={faqLd(p.t.faqs)} />}
       <TrackView event="view_item" params={{ currency: "MAD", value: p.priceMad, items: [{ item_id: p.slug, item_name: p.fullName, item_brand: p.brand, price: p.priceMad }] }} />
       <Breadcrumbs items={[{ label: c.common.home, href: "/" }, { label: c.product.breadcrumb, href: "/imprimantes-3d" }, { label: p.brand, href: { pathname: "/imprimantes-3d/[slug]", params: { slug: BRANDS.find((b) => b.name === p.brand)?.slug ?? "bambu-lab" } } }, { label: p.fullName }]} />
 

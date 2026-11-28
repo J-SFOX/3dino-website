@@ -1,8 +1,9 @@
 "use client";
-import { useMutation } from "convex/react";
 import { useLocale } from "next-intl";
 import { useRef, useState } from "react";
 import { api } from "@/convex/_generated/api";
+import { convexHttp } from "@/lib/convex-browser";
+import type { FunctionArgs } from "convex/server";
 import type { Id } from "@/convex/_generated/dataModel";
 import { Button } from "@/components/ui/Button";
 import { TextAreaField, TextField } from "@/components/ui/Field";
@@ -23,7 +24,7 @@ type Errors = Partial<Record<"fullName" | "phone" | "city" | "address" | "form",
 
 /** COD order form: 4 required fields, one step, no account. Redirects to the thank-you page. */
 export function OrderForm({ product, t, source = "product_page", quizSummary }: Props) {
-  const create = useMutation(api.orders.create);
+  const create = (args: FunctionArgs<typeof api.orders.create>) => convexHttp().mutation(api.orders.create, args);
   const router = useRouter();
   const locale = useLocale() as "fr" | "en";
   const [errors, setErrors] = useState<Errors>({});
