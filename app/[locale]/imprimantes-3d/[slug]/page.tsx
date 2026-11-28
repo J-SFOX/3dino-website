@@ -6,7 +6,8 @@
  */
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/Badge";
-import { ButtonA } from "@/components/ui/Button";
+import { buttonClass } from "@/components/ui/Button";
+import { TrackedLink } from "@/components/site/TrackedLink";
 import { Section } from "@/components/ui/Section";
 import { Accordion } from "@/components/ui/Accordion";
 import { CompareTable } from "@/components/site/Catalog";
@@ -226,7 +227,7 @@ async function ProductPage({ params }: { params: Params["params"] }) {
               <p className="truncate text-sm font-semibold">{p.fullName}</p>
               <p className="font-extrabold">{formatMad(p.priceMad)}</p>
             </div>
-            <ButtonA href="#commander">{c.common.order}</ButtonA>
+            <TrackedLink event="add_to_cart" params={{ currency: "MAD", value: p.priceMad, items: [{ item_id: p.slug, item_name: p.fullName, price: p.priceMad }] }} href="#commander" className={buttonClass("primary")}>{c.common.order}</TrackedLink>
           </div>
         </div>
       )}

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { AttributionCapture } from "@/components/AttributionCapture";
+import { Analytics } from "@/components/tracking/Analytics";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
 import { WhatsAppFab } from "@/components/site/WhatsAppFab";
@@ -51,6 +52,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
             <main id="main">{children}</main>
             <Footer c={c} products={products} settings={settings} />
             <WhatsAppFab number={whatsapp} message={c.common.whatsappHello} label={c.common.askWhatsapp} />
+            <Analytics t={c.consent} />
         </NextIntlClientProvider>
       </body>
     </html>

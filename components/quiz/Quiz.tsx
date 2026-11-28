@@ -103,7 +103,7 @@ export function Quiz({ products, c, d, whatsapp }: { products: QuizItem[]; c: Si
           <p className="mt-3 flex gap-2 text-sm text-muted"><CheckIcon className="size-5 shrink-0 text-stock" />{c.quiz.resultWhy}</p>
           {!ordering ? (
             <div className="mt-6 flex flex-col gap-3">
-              <Button size="lg" onClick={() => setOrdering(true)}>{c.quiz.orderCta}</Button>
+              <Button size="lg" onClick={() => { setOrdering(true); track("add_to_cart", { currency: "MAD", value: best.priceMad, items: [{ item_id: best.slug, item_name: best.fullName, price: best.priceMad }] }); }}>{c.quiz.orderCta}</Button>
               <WhatsAppButton number={whatsapp} message={waMessage} label={c.common.askWhatsapp} placement="quiz_result" variant="secondary" />
             </div>
           ) : (
