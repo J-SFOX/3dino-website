@@ -25,14 +25,18 @@ Repeat `createUser` for each partner (same command with an existing username = p
 3. `npx convex run seed:all`, then `createUser` for each partner (see above).
 4. Production backend: `npx convex deploy`, then run `seed:all` and `createUser` with `--prod`.
 
-## Deploy (Hostinger VPS + Coolify), current setup
-- Branches: work on `main`; **`prod` = live site**. Publishing = `git push origin main:prod` (fast-forward).
+## Deploy (Hostinger Cloud Startup: Node.js app), current setup
+- hPanel Node.js app on branch `prod`, Node 22, build `npx convex deploy --cmd 'npm run build'`, start `npm run start`, env `CONVEX_DEPLOY_KEY` (prod key), `NEXT_PUBLIC_SITE_URL=https://3dino.ma`, `NEXT_PUBLIC_WHATSAPP_NUMBER`.
+- Production build uses webpack (`next build --webpack`): Turbopack's PostCSS helper crashes in hosted build environments.
+
+## Deploy (VPS + Coolify), alternative
+- Branches: work on `dev`; **`prod` = live site**. Publishing = `git push origin dev:prod` (fast-forward).
 - Coolify watches `prod` through its GitHub App and redeploys on every push. Build recipe: `nixpacks.toml` (Node 22, `npx convex deploy --cmd 'npm run build'`, `npm run start`, port 3000).
 - Coolify env vars: `CONVEX_DEPLOY_KEY` (Convex → 3dino → Production → Settings → deploy key with `deployment:deploy`), `NEXT_PUBLIC_SITE_URL` (temporary sslip.io URL, then `https://3dino.ma`), optional tracking IDs.
 - Temporary Coolify domains (sslip.io / nip.io / traefik.me) are noindex on purpose (`lib/indexing.ts`).
 
 ## Deploy (Vercel), alternative
-1. Code on GitHub (private repo `J-SFOX/3dino-website`, branch `main`).
+1. Code on GitHub (private repo `J-SFOX/3dino-website`, branches `dev` and `prod`).
 2. vercel.com → Add New → Project → import the repo (framework: Next.js, Node 22).
 3. **Build command:** set in `vercel.json` (`npx convex deploy --cmd 'npm run build'`: publishes Convex functions to production, then builds with the production Convex URL). Nothing to type in Vercel.
 4. **Environment variables** (Production):
