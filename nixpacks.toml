@@ -4,8 +4,8 @@ NIXPACKS_NODE_VERSION = "22"
 NEXT_TELEMETRY_DISABLED = "1"
 
 [phases.build]
-# Publishes Convex functions/schema to PRODUCTION (needs CONVEX_DEPLOY_KEY), then builds Next.js with the prod Convex URL.
-cmds = ["npx convex deploy --cmd 'npm run build'"]
+# scripts/build.mjs: with CONVEX_DEPLOY_KEY it publishes Convex to PRODUCTION, then builds with the prod Convex URL.
+cmds = ["npm run build"]
 
 [start]
 cmd = "npm run start"

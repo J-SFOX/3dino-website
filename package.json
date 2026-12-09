@@ -9,7 +9,8 @@
   "scripts": {
     "dev": "next dev",
     "dev:backend": "convex dev",
-    "build": "next build --webpack",
+    "build": "node scripts/build.mjs",
+    "build:next": "next build --webpack",
     "start": "next start",
     "lint": "tsc --noEmit",
     "test": "vitest run",

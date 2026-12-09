@@ -26,7 +26,10 @@ Repeat `createUser` for each partner (same command with an existing username = p
 4. Production backend: `npx convex deploy`, then run `seed:all` and `createUser` with `--prod`.
 
 ## Deploy (Hostinger Cloud Startup: Node.js app), current setup
-- hPanel Node.js app on branch `prod`, Node 22, build `npx convex deploy --cmd 'npm run build'`, start `npm run start`, env `CONVEX_DEPLOY_KEY` (prod key), `NEXT_PUBLIC_SITE_URL=https://3dino.ma`, `NEXT_PUBLIC_WHATSAPP_NUMBER`.
+- hPanel Node.js app: branch `prod`, Node 22, **build script `build`**, output `.next`.
+- `npm run build` runs `scripts/build.mjs`: with `CONVEX_DEPLOY_KEY` (a `prod:` key) it publishes Convex to production and builds against the **production** database; without it (your computer) it builds against development.
+- Hostinger env vars: `CONVEX_DEPLOY_KEY` (prod key, permission `deployment:deploy`), `NEXT_PUBLIC_SITE_URL=https://3dino.ma`, `NEXT_PUBLIC_WHATSAPP_NUMBER`. Do **not** copy `.env.local` values (`CONVEX_DEPLOYMENT`, dev URLs) into Hostinger.
+- Dev vs prod: your computer reads `.env.local` (dev, `effervescent-minnow-551`); the live site uses prod (`wooden-blackbird-883`). Each has its own admin password.
 - Production build uses webpack (`next build --webpack`): Turbopack's PostCSS helper crashes in hosted build environments.
 
 ## Deploy (VPS + Coolify), alternative
