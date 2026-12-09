@@ -33,3 +33,10 @@ test-results/
 playwright-report/
 test-results/
 playwright-report/
+
+# Internal planning (business/strategy notes, build plans): never pushed
+docs/
+planning/
+*.plan.md
+*-roadmap.md
+ROADMAP.md
